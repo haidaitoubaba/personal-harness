@@ -12,9 +12,9 @@ import zipfile
 from pathlib import Path
 
 PROJECT = Path(__file__).resolve().parents[1]
-PYTHON_VERSION = "3.14.10"
+PYTHON_VERSION = "3.15.2"
 PYTHON_RUNTIME_NAME = "python" + "".join(PYTHON_VERSION.split(".")[:2])
-WINDOWS_RUNTIME_SHA256 = "90905e64a840557d8c1bc4f5b74db3d7ee85e3ffb217611cac1c7813acea4159"
+WINDOWS_RUNTIME_SHA256 = "d012f3aa29cf07436dae8aea1fec0fd195c2612a0b059b1f915ae0afb9ad1f62"
 BUNDLE_NAME = "Personal Harness"
 MAP = {"windows": "Personal-Harness-Windows-x64.zip", "macos": "Personal-Harness-macOS.zip"}
 

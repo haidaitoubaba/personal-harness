@@ -1,15 +1,15 @@
-name: Build Personal Harness release
+name: Test Personal Harness on Python 3.15.2
 run-name: Build ${{ github.ref_name }}
 
 on:
   push:
-    branches: [release/v0.1.2]
+    branches: [ci/python-3152-packages]
 
 permissions:
   contents: read
 
 concurrency:
-  group: personal-harness-v0.1.2
+  group: personal-harness-python-3152
   cancel-in-progress: false
 
 jobs:
@@ -25,10 +25,10 @@ jobs:
         run: |
           curl --fail --silent --show-error --location --retry 3 \
             --output "$RUNNER_TEMP/python.pkg" \
-            https://www.python.org/ftp/python/3.14.10/python-3.14.10-macos11.pkg
-          printf '%s  %s\n' 286c7018aa2730f6747ca433dccdc2b31be45f078a9ea0ffa44d5f06368fd2d7 "$RUNNER_TEMP/python.pkg" | shasum -a 256 -c -
+            https://www.python.org/ftp/python/3.15.2/python-3.15.2-macos11.pkg
+          printf '%s  %s\n' 2c6104475535b720b45774c68b0dfc9fcca2235353cf9ff81e05488f89845396 "$RUNNER_TEMP/python.pkg" | shasum -a 256 -c -
           sudo installer -pkg "$RUNNER_TEMP/python.pkg" -target /
-          /Library/Frameworks/Python.framework/Versions/3.14/bin/python3.14 -m venv "$RUNNER_TEMP/harness-build"
+          /Library/Frameworks/Python.framework/Versions/3.15/bin/python3.15 -m venv "$RUNNER_TEMP/harness-build"
           echo "$RUNNER_TEMP/harness-build/bin" >> "$GITHUB_PATH"
       - name: Test source, build and test the package
         run: |
@@ -69,19 +69,23 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.15.2"
       - name: Build and test the package
         shell: pwsh
         run: |
-          $embed = Join-Path $env:RUNNER_TEMP "python-3.14.10-embed-amd64.zip"
-          curl.exe --fail --silent --show-error --location --retry 3 --output $embed https://www.python.org/ftp/python/3.14.10/python-3.14.10-embed-amd64.zip
+          $embed = Join-Path $env:RUNNER_TEMP "python-3.15.2-embed-amd64.zip"
+          curl.exe --fail --silent --show-error --location --retry 3 --output $embed https://www.python.org/ftp/python/3.15.2/python-3.15.2-embed-amd64.zip
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python packaging/build.py windows --output-dir dist --python-embed $embed
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python packaging/check_packages.py test
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $env:HARNESS_WINDOWS_RUNTIME = $embed
           $env:PYTHONPATH = "packaging"
           @'
+          import json
           import os
+          import subprocess
           import tempfile
           import zipfile
           from pathlib import Path
@@ -93,49 +97,24 @@ jobs:
           with tempfile.TemporaryDirectory(prefix="Harness package check ") as folder:
               with zipfile.ZipFile(archive) as bundle:
                   bundle.extractall(folder)
-              verify_packaged_backup(Path(folder) / BUNDLE_NAME)
+              bundle_path = Path(folder) / BUNDLE_NAME
+              verify_packaged_backup(bundle_path)
+              launcher = [os.environ["SystemRoot"] + "/System32/cmd.exe", "/d", "/c", "harness.cmd"]
+
+              def report(*args):
+                  return json.loads(subprocess.check_output([*launcher, *args], cwd=bundle_path, encoding="utf-8"))
+
+              skill_path = Path(folder) / ".agents/skills"
+              assert report("setup-codex", "--skills-dir", skill_path)["status"] == "configured"
+              workflow = bundle_path / "examples/research-briefing.json"
+              run_id = report("start", workflow)["run_id"]
+              assert report("resume", run_id)["status"] == "waiting_for_approval"
+              assert report("reject", run_id, "review_briefing")["status"] == "rejected"
+              assert report("status", run_id)["status"] == "rejected"
+              print("Packaged Windows Codex setup and offline rejection passed.")
           '@ | python -
       - uses: actions/upload-artifact@v4
         with:
           name: windows-package
           path: dist/Personal-Harness-Windows-x64.zip
           if-no-files-found: error
-
-  publish:
-    name: Publish the verified bundles
-    needs: [macos, intel, windows]
-    runs-on: ubuntu-latest
-    timeout-minutes: 8
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: "*-package"
-          path: dist
-          merge-multiple: true
-      - name: Publish the release at the tested commit
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          cd dist
-          sha256sum Personal-Harness-macOS.zip Personal-Harness-Windows-x64.zip > SHA256SUMS.txt
-          cat > "$RUNNER_TEMP/release-notes.md" <<'NOTES'
-          ## Back up, restore, and share workflows
-
-          - Back up your Harness runs, outputs, approvals, and selected workflows. Inspect the bundle before restoring it to a new location and optionally remap workspace paths.
-          - Export selected workflow definitions in a separate ZIP for colleagues. Workflow exports contain no run database.
-          - Override the model for pending Codex steps when resuming a restored run.
-
-          ## Downloads
-
-          - **macOS (Apple silicon and Intel)** — `Personal-Harness-macOS.zip`
-          - **Windows x64** — `Personal-Harness-Windows-x64.zip`
-
-          Both ZIPs include Python 3.14.10 and the Codex Skill. Extract the ZIP and open `START-HERE.txt`. To move an existing installation, follow the backup and restore steps in the [v0.1.2 README](https://github.com/haidaitoubaba/personal-harness/blob/v0.1.2/README.md#back-up-restore-and-share-workflows).
-          NOTES
-          gh release create v0.1.2 \
-            Personal-Harness-macOS.zip Personal-Harness-Windows-x64.zip SHA256SUMS.txt \
-            --target "$GITHUB_SHA" --title "Personal Harness v0.1.2" \
-            --notes-file "$RUNNER_TEMP/release-notes.md" --latest
