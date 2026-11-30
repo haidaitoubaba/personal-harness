@@ -101,15 +101,18 @@ jobs:
               verify_packaged_backup(bundle_path)
               launcher = [Path(os.environ["SystemRoot"]) / "System32/cmd.exe", "/d", "/c", "harness.cmd"]
 
-              def report(*args):
-                  return json.loads(subprocess.check_output([*launcher, *args], cwd=bundle_path, encoding="utf-8"))
+              def report(*args, expected=0):
+                  result = subprocess.run([*launcher, *args], cwd=bundle_path, encoding="utf-8",
+                                          capture_output=True, timeout=60)
+                  assert result.returncode == expected, (args, result.returncode, result.stdout, result.stderr)
+                  return json.loads(result.stdout)
 
               skill_path = Path(".agents") / "skills"
               assert report("setup-codex", "--skills-dir", skill_path)["status"] == "configured"
               workflow = Path("examples") / "research-briefing.json"
               run_id = report("start", workflow)["run_id"]
               assert report("resume", run_id)["status"] == "waiting_for_approval"
-              assert report("reject", run_id, "review_briefing")["status"] == "rejected"
+              assert report("reject", run_id, "review_briefing", expected=1)["status"] == "rejected"
               assert report("status", run_id)["status"] == "rejected"
               print("Packaged Windows Codex setup and offline rejection passed.")
           '@ | python -
