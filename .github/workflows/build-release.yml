@@ -99,14 +99,14 @@ jobs:
                   bundle.extractall(folder)
               bundle_path = Path(folder) / BUNDLE_NAME
               verify_packaged_backup(bundle_path)
-              launcher = [os.environ["SystemRoot"] + "/System32/cmd.exe", "/d", "/c", "harness.cmd"]
+              launcher = [Path(os.environ["SystemRoot"]) / "System32/cmd.exe", "/d", "/c", "harness.cmd"]
 
               def report(*args):
                   return json.loads(subprocess.check_output([*launcher, *args], cwd=bundle_path, encoding="utf-8"))
 
-              skill_path = Path(folder) / ".agents/skills"
+              skill_path = Path(".agents") / "skills"
               assert report("setup-codex", "--skills-dir", skill_path)["status"] == "configured"
-              workflow = bundle_path / "examples/research-briefing.json"
+              workflow = Path("examples") / "research-briefing.json"
               run_id = report("start", workflow)["run_id"]
               assert report("resume", run_id)["status"] == "waiting_for_approval"
               assert report("reject", run_id, "review_briefing")["status"] == "rejected"
