@@ -4,12 +4,12 @@ A local Python runner for workflows that need retries, durable progress, and a h
 
 ## Use the packaged release
 
-Each v0.1.2 ZIP includes Personal Harness, Python 3.14.10, the Codex Skill, and tools to back up and restore runs or share workflow definitions. [v0.1.2 release notes](https://github.com/haidaitoubaba/personal-harness/releases/tag/v0.1.2)
+Each v0.1.3 ZIP includes Personal Harness, Python 3.15.2, and the Codex Skill. [v0.1.3 release notes](https://github.com/haidaitoubaba/personal-harness/releases/tag/v0.1.3)
 
 ### Download and set up in Codex
 
-1. Download one ZIP for your computer. [macOS for Apple silicon and Intel](https://github.com/haidaitoubaba/personal-harness/releases/download/v0.1.2/Personal-Harness-macOS.zip) or [Windows x64](https://github.com/haidaitoubaba/personal-harness/releases/download/v0.1.2/Personal-Harness-Windows-x64.zip).
-2. Extract the whole ZIP and open the resulting `Personal Harness` folder in Codex.
+1. Download one ZIP for your computer. [macOS for Apple silicon and Intel](https://github.com/haidaitoubaba/personal-harness/releases/download/v0.1.3/Personal-Harness-macOS.zip) or [Windows x64](https://github.com/haidaitoubaba/personal-harness/releases/download/v0.1.3/Personal-Harness-Windows-x64.zip).
+2. Extract the whole ZIP. In the Codex desktop app, press **⌘ O** on macOS or **Ctrl+O** on Windows and open the extracted `Personal Harness` folder containing `START-HERE.txt`.
 3. Say:
 
    > Set up Personal Harness from this folder using START-HERE.txt.
@@ -27,6 +27,8 @@ To run a real project check, open that project in Codex and say:
 > Use Personal Harness to run this project's tests and wait for my approval.
 
 The offline demo uses sample notes. Codex workflows that generate a briefing use a separately installed, signed-in Codex CLI.
+
+If you already have Harness runs to keep, use the bundled backup and restore commands to bring your runs, approvals, and workflow definitions into the new folder. You can also export workflow definitions on their own to share with a colleague. [Backup, restore, and sharing instructions](#back-up-restore-and-share-workflows)
 
 ### Run directly from the desktop or terminal
 
@@ -78,7 +80,7 @@ The default database is `.harness/state.sqlite3` in the working directory. Put `
 
 ## Back up, restore, and share workflows
 
-The v0.1.2 packages support these commands. Replace `python3 -m harness` with `./harness` on macOS or `.\harness.cmd` in Windows PowerShell when running from the extracted folder.
+The v0.1.3 packages support these commands. Replace `python3 -m harness` with `./harness` on macOS or `.\harness.cmd` in Windows PowerShell when running from the extracted folder.
 
 ### Move your Harness to another computer or account
 
@@ -203,7 +205,7 @@ Each successful build writes both ZIPs to a fresh `personal-harness-*` directory
 
 ## Verify published packages
 
-For the next packaged release, create a new `release/<version>` branch from `release/v0.1.1`, the current packaging baseline. Tag the prepared release commit on the new branch. For later versions, start from the most recent release branch with the packaging files and keep `.github/workflows/verify-published-packages.yml` in the tagged commit.
+For the next packaged release, create a new `release/<version>` branch from `release/v0.1.3`, the current packaging baseline. Tag the prepared release commit on the new branch. Keep `.github/workflows/verify-published-packages.yml` in the tagged commit.
 
 Attach `Personal-Harness-macOS.zip` and `Personal-Harness-Windows-x64.zip` to the GitHub Release, then publish it. Publishing a release or prerelease starts the checks for that tag. The Windows x64 and Intel Mac jobs download the published ZIPs, verify their SHA-256 digests, run the offline demo, and check that CLI approval and rejection results are saved and can be read back.
 
@@ -211,5 +213,5 @@ Attach `Personal-Harness-macOS.zip` and `Personal-Harness-Windows-x64.zip` to th
 
 1. In **Actions**, open [Verify published packages](https://github.com/haidaitoubaba/personal-harness/actions/workflows/verify-published-packages.yml).
 2. Select **Run workflow** and leave **Use workflow from** set to `main`.
-3. Enter the exact published tag in **Tag of an existing published release**, for example `v0.1.0-alpha.2`, and select **Run workflow**.
+3. Enter the exact published tag in **Tag of an existing published release**, for example `v0.1.3`, and select **Run workflow**.
 4. Open the new run and check the results for **Windows x64** and **Intel Mac**.
